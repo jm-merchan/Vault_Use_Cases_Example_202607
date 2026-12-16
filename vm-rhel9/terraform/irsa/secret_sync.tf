@@ -29,7 +29,7 @@ data "aws_iam_role" "vault_irsa" {
 variable "vault_irsa_role_name" {
   description = "IAM role attached to the Vault EC2 instance profile."
   type        = string
-  default     = "mapfre-vm-vault"
+  default     = "demo-vm-vault"
 }
 
 resource "vault_secrets_sync_config" "global_config" {

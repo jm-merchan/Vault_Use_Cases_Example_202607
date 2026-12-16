@@ -80,9 +80,9 @@ vault read -format=json "sys/sync/destinations/$KIND/$DEST/associations" | jq -e
 '''
 for name,title,directory,mp,dest,variables in [
  ('5_Secret_Sync_AWS_IRSA','Secrets Sync: perfil IAM de EC2','irsa','sync-aws-irsa','aws-sm-irsa-local','{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")"}'),
- ('5_Secret_Sync_AWS_IRSA_AssumeRole','Secrets Sync: EC2 y AssumeRole','irsa-assume-role','irsa-assume-role-kv','aws-sm-irsa-assume-role','{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"mapfre-vm-sync-assume","aws_region":"$AWS_REGION"}'),
- ('5_Secret_Sync_AWS_WIF_Doormat','Secrets Sync: AWS WIF y Doormat','wif','mapfre-vm-wif-kv','mapfre-vm-wif-aws-sm','{"vault_pod_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","public_oidc_issuer_url":"$VAULT_ADMIN_ADDR","tenant_id":"mapfre-vm-wif","aws_region":"$AWS_REGION"}'),
- ('5_Secret_Sync_AWS_static_account','Secrets Sync: rol dedicado en lugar de claves estáticas','operator-role','operator-role-kv','aws-sm-operator-role','{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"mapfre-vm-operator-role","destination_name":"aws-sm-operator-role","aws_region":"$AWS_REGION"}')]:
+ ('5_Secret_Sync_AWS_IRSA_AssumeRole','Secrets Sync: EC2 y AssumeRole','irsa-assume-role','irsa-assume-role-kv','aws-sm-irsa-assume-role','{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"demo-vm-sync-assume","aws_region":"$AWS_REGION"}'),
+ ('5_Secret_Sync_AWS_WIF_Doormat','Secrets Sync: AWS WIF y Doormat','wif','demo-vm-wif-kv','demo-vm-wif-aws-sm','{"vault_pod_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","public_oidc_issuer_url":"$VAULT_ADMIN_ADDR","tenant_id":"demo-vm-wif","aws_region":"$AWS_REGION"}'),
+ ('5_Secret_Sync_AWS_static_account','Secrets Sync: rol dedicado en lugar de claves estáticas','operator-role','operator-role-kv','aws-sm-operator-role','{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"demo-vm-operator-role","destination_name":"aws-sm-operator-role","aws_region":"$AWS_REGION"}')]:
     roleconfig='role_arn="$(terraform -chdir="$VM_ROOT/terraform/'+directory+'" output -raw sync_role_arn)"' if directory in ['operator-role','irsa-assume-role'] else ''
     config=f'''vault write -f sys/activation-flags/secrets-sync/activate
 vault read -format=json "sys/sync/destinations/aws-sm/$DEST" | jq '.data | del(.credentials,.access_key_id,.secret_access_key,.session_token)'
@@ -96,7 +96,7 @@ ROLE_ARN=$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw wif_role_arn)
 AUDIENCE=$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw wif_audience)
 vault write identity/oidc/config issuer="$VAULT_ADMIN_ADDR"
 vault write "sys/sync/destinations/aws-sm/$DEST" role_arn="$ROLE_ARN" region="$AWS_REGION" \
-  identity_token_audience="$AUDIENCE" identity_token_key=mapfre-vm-wif-secrets-sync-key identity_token_ttl=3600 \
+  identity_token_audience="$AUDIENCE" identity_token_key=demo-vm-wif-secrets-sync-key identity_token_ttl=3600 \
   granularity=secret-path secret_name_template='vault-vm/{{ .MountPath }}/{{ .SecretPath }}' >/dev/null
 # Inspección de la confianza IAM y del issuer público:
 aws iam get-role --role-name "${ROLE_ARN##*/}" --query Role.AssumeRolePolicyDocument
@@ -111,11 +111,11 @@ KEY_VAULT=$(az keyvault list -g "mvm-'''+mode+r'''-secrets-sync-rg" --query '[0]
 '''+SYNC_CHECK)],preamble=f'MOUNT={prefix}-kv\nDEST={prefix}-azure-kv\nKIND=azure-kv\n')
 AZ_CLI=r'''
 if [[ ! -f "$STATE/azure-cli.json" ]]; then
-  RESOURCE_GROUP=mapfre-vm-cli
+  RESOURCE_GROUP=demo-vm-cli
   KEY_VAULT="mvmcli$(openssl rand -hex 4)"
   az group create -n "$RESOURCE_GROUP" -l westeurope -o none
   az keyvault create -n "$KEY_VAULT" -g "$RESOURCE_GROUP" -l westeurope --enable-rbac-authorization true -o json > "$STATE/azure-cli-vault.json"
-  az ad app create --display-name mapfre-vm-cli -o json > "$STATE/azure-cli-app.json"
+  az ad app create --display-name demo-vm-cli -o json > "$STATE/azure-cli-app.json"
   APP_ID=$(jq -r .appId "$STATE/azure-cli-app.json")
   az ad sp create --id "$APP_ID" -o json > "$STATE/azure-cli-sp.json"
   az ad app credential reset --id "$APP_ID" --append --display-name vm-poc --years 1 -o json > "$STATE/azure-cli-credential.json"
@@ -786,7 +786,7 @@ done < <(jq -r 'keys[]' "$STATE/import-{provider}-values.json")
 '''
     roundtrip=f'PREFIX="{prefix}"\n'
     if provider=='aws':roundtrip+=r'''
-ROLE=mapfre-vm-import-sync
+ROLE=demo-vm-import-sync
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 jq -n --arg role "$(jq -r .vault_role_arn "$STATE/infrastructure.json")" '{Version:"2012-10-17",Statement:[{Effect:"Allow",Principal:{AWS:$role},Action:"sts:AssumeRole"}]}' > "$STATE/import-trust.json"
 if ! aws iam get-role --role-name "$ROLE" > "$STATE/import-role.json" 2>/dev/null; then
@@ -1273,7 +1273,7 @@ jq -n --arg issuer "$(jq -r .issuer "$STATE/issuer.json")" --slurpfile keys "$ST
 vault write auth/vm-jwt/role/consumer role_type=jwt user_claim=sub bound_subject=system:serviceaccount:vm-consumers:consumer bound_audiences=vault token_policies=vm-consumer token_ttl=10m
 '''
 AWS_ENGINE=mount('aws-vm','aws')+r'''
-ROLE=mapfre-vm-aws-engine
+ROLE=demo-vm-aws-engine
 jq -n --arg principal "$(jq -r .vault_role_arn "$STATE/infrastructure.json")" '{Version:"2012-10-17",Statement:[{Effect:"Allow",Principal:{AWS:$principal},Action:"sts:AssumeRole"}]}' > "$STATE/aws-engine-trust.json"
 if ! aws iam get-role --role-name "$ROLE" > "$STATE/aws-engine-role.json" 2>/dev/null; then
   aws iam create-role --role-name "$ROLE" --assume-role-policy-document "file://$STATE/aws-engine-trust.json" > "$STATE/aws-engine-role.json"
@@ -1307,7 +1307,7 @@ for name in vm-aws-jwt vm-aws-jwt-public; do
          AWS_SECRET_ACCESS_KEY="$(jq -r '.data.secret_key|@base64d' "$STATE/sts-secret.json")" \
          AWS_SESSION_TOKEN="$(jq -r '.data.security_token|@base64d' "$STATE/sts-secret.json")" \
            aws sts get-caller-identity > "$STATE/sts-identity.json" 2>/dev/null; then
-        if jq -e '.Arn | contains("assumed-role/mapfre-vm-aws-engine/")' "$STATE/sts-identity.json" >/dev/null; then verified=true; break; fi
+        if jq -e '.Arn | contains("assumed-role/demo-vm-aws-engine/")' "$STATE/sts-identity.json" >/dev/null; then verified=true; break; fi
       fi
     fi
     sleep 5

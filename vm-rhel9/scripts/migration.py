@@ -72,7 +72,7 @@ def roundtrip(provider):
     v=Vault();v.post('sys/activation-flags/secrets-sync/activate');name='vm-import-roundtrip-'+provider
     kind='aws-sm' if provider=='aws' else 'azure-kv'
     if provider=='aws':
-        iam=aws_client('iam');info=outputs();role='mapfre-vm-import-sync'
+        iam=aws_client('iam');info=outputs();role='demo-vm-import-sync'
         trust=json.dumps({'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'AWS':info['vault_role_arn']},'Action':'sts:AssumeRole'}]})
         try:arn=iam.get_role(RoleName=role)['Role']['Arn']
         except iam.exceptions.NoSuchEntityException:arn=iam.create_role(RoleName=role,AssumeRolePolicyDocument=trust)['Role']['Arn']

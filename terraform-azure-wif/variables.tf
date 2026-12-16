@@ -18,7 +18,7 @@ variable "azure_subscription_id" {
 variable "name_prefix" {
   description = "Short prefix used to name the WIF PoC resources."
   type        = string
-  default     = "mapfre-wif"
+  default     = "demo-wif"
 }
 
 variable "public_oidc_issuer_url" {

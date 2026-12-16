@@ -8,7 +8,7 @@ def main():
     parser.add_argument('--scope',choices=['scenarios','infrastructure'],required=True)
     parser.add_argument('--execute',action='store_true',help='Apply destructive cleanup. Without this flag, list scope only.')
     args=parser.parse_args()
-    print('Scope:',args.scope,'; ownership prefix mapfre-vm / mvm- / namespaces vm-*')
+    print('Scope:',args.scope,'; ownership prefix demo-vm / mvm- / namespaces vm-*')
     if not args.execute:
         print('Preview only. Add --execute to retire these VM-demo resources. Original notebooks/resources are excluded.');return
     config();aws_env()
@@ -39,13 +39,13 @@ def main():
         finally:
             for f,s in modified.items():f.write_text(s)
     iam=aws_client('iam');sm=aws_client('secretsmanager')
-    for role in ['mapfre-vm-sync-assume','mapfre-vm-import-sync','mapfre-vm-aws-engine','mapfre-vm-wif-secrets-sync-role']:
+    for role in ['demo-vm-sync-assume','demo-vm-import-sync','demo-vm-aws-engine','demo-vm-wif-secrets-sync-role']:
         try:
             for name in iam.list_role_policies(RoleName=role)['PolicyNames']:iam.delete_role_policy(RoleName=role,PolicyName=name)
             iam.delete_role(RoleName=role)
         except iam.exceptions.NoSuchEntityException:pass
     # Only tagged import sources, or known mount prefixes emitted by this isolated Vault.
-    prefixes=['vault/sync-aws-irsa/','vault/irsa-assume-role-kv/','vault/mapfre-vm-wif-kv/','vault/sync-aws-static/']
+    prefixes=['vault/sync-aws-irsa/','vault/irsa-assume-role-kv/','vault/demo-vm-wif-kv/','vault/sync-aws-static/']
     for page in sm.get_paginator('list_secrets').paginate():
         for s in page['SecretList']:
             tags={t['Key']:t['Value'] for t in s.get('Tags',[])}

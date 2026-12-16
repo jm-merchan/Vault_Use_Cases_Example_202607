@@ -100,7 +100,7 @@ source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
 vault secrets list -format=json | jq -e 'has("aws-vm/")' >/dev/null || vault secrets enable -path=aws-vm aws
 
-ROLE=mapfre-vm-aws-engine
+ROLE=demo-vm-aws-engine
 jq -n --arg principal "$(jq -r .vault_role_arn "$STATE/infrastructure.json")" '{Version:"2012-10-17",Statement:[{Effect:"Allow",Principal:{AWS:$principal},Action:"sts:AssumeRole"}]}' > "$STATE/aws-engine-trust.json"
 if ! aws iam get-role --role-name "$ROLE" > "$STATE/aws-engine-role.json" 2>/dev/null; then
   aws iam create-role --role-name "$ROLE" --assume-role-policy-document "file://$STATE/aws-engine-trust.json" > "$STATE/aws-engine-role.json"
@@ -214,7 +214,7 @@ for name in vm-aws-jwt vm-aws-jwt-public; do
          AWS_SECRET_ACCESS_KEY="$(jq -r '.data.secret_key|@base64d' "$STATE/sts-secret.json")" \
          AWS_SESSION_TOKEN="$(jq -r '.data.security_token|@base64d' "$STATE/sts-secret.json")" \
            aws sts get-caller-identity > "$STATE/sts-identity.json" 2>/dev/null; then
-        if jq -e '.Arn | contains("assumed-role/mapfre-vm-aws-engine/")' "$STATE/sts-identity.json" >/dev/null; then verified=true; break; fi
+        if jq -e '.Arn | contains("assumed-role/demo-vm-aws-engine/")' "$STATE/sts-identity.json" >/dev/null; then verified=true; break; fi
       fi
     fi
     sleep 5

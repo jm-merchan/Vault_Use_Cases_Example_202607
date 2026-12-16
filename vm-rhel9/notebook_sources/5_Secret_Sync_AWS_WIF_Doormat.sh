@@ -5,8 +5,8 @@
 set -euo pipefail
 source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
-MOUNT=mapfre-vm-wif-kv
-DEST=mapfre-vm-wif-aws-sm
+MOUNT=demo-vm-wif-kv
+DEST=demo-vm-wif-aws-sm
 KIND=aws-sm
 for tool in aws az vault curl jq kubectl ssh terraform; do command -v "$tool" >/dev/null; done
 if ! aws sts get-caller-identity >/dev/null 2>&1; then
@@ -24,12 +24,12 @@ aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output table
 set -euo pipefail
 source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
-MOUNT=mapfre-vm-wif-kv
-DEST=mapfre-vm-wif-aws-sm
+MOUNT=demo-vm-wif-kv
+DEST=demo-vm-wif-aws-sm
 KIND=aws-sm
 vault write -f sys/activation-flags/secrets-sync/activate >/dev/null
 cat > "$VM_ROOT/terraform/wif/runtime.auto.tfvars.json" <<EOF
-{"vault_pod_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","public_oidc_issuer_url":"$VAULT_ADMIN_ADDR","tenant_id":"mapfre-vm-wif","aws_region":"$AWS_REGION"}
+{"vault_pod_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","public_oidc_issuer_url":"$VAULT_ADMIN_ADDR","tenant_id":"demo-vm-wif","aws_region":"$AWS_REGION"}
 EOF
 # El provider no puede refrescar una asociación antigua si su mount ya no existe.
 # Solo se retiran del estado local esas referencias obsoletas; no se borran recursos cloud.
@@ -50,8 +50,8 @@ terraform -chdir="$VM_ROOT/terraform/wif" output -json > "$STATE/wif-outputs.jso
 set -euo pipefail
 source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
-MOUNT=mapfre-vm-wif-kv
-DEST=mapfre-vm-wif-aws-sm
+MOUNT=demo-vm-wif-kv
+DEST=demo-vm-wif-aws-sm
 KIND=aws-sm
 vault write -f sys/activation-flags/secrets-sync/activate
 vault read -format=json "sys/sync/destinations/aws-sm/$DEST" | jq '.data | del(.credentials,.access_key_id,.secret_access_key,.session_token)'
@@ -59,7 +59,7 @@ vault read -format=json "sys/sync/destinations/aws-sm/$DEST" | jq '.data | del(.
 ROLE_ARN=$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw wif_role_arn)
 AUDIENCE=$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw wif_audience)
 vault write identity/oidc/config issuer="$VAULT_ADMIN_ADDR"
-vault write "sys/sync/destinations/aws-sm/$DEST" role_arn="$ROLE_ARN" region="$AWS_REGION"   identity_token_audience="$AUDIENCE" identity_token_key=mapfre-vm-wif-secrets-sync-key identity_token_ttl=3600   granularity=secret-path secret_name_template='vault-vm/{{ .MountPath }}/{{ .SecretPath }}' >/dev/null
+vault write "sys/sync/destinations/aws-sm/$DEST" role_arn="$ROLE_ARN" region="$AWS_REGION"   identity_token_audience="$AUDIENCE" identity_token_key=demo-vm-wif-secrets-sync-key identity_token_ttl=3600   granularity=secret-path secret_name_template='vault-vm/{{ .MountPath }}/{{ .SecretPath }}' >/dev/null
 # Inspección de la confianza IAM y del issuer público:
 aws iam get-role --role-name "${ROLE_ARN##*/}" --query Role.AssumeRolePolicyDocument
 curl -fsS "$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw secrets_sync_oidc_discovery_url)" | jq '{issuer,jwks_uri}'
@@ -68,8 +68,8 @@ curl -fsS "$(terraform -chdir="$VM_ROOT/terraform/wif" output -raw secrets_sync_
 set -euo pipefail
 source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
-MOUNT=mapfre-vm-wif-kv
-DEST=mapfre-vm-wif-aws-sm
+MOUNT=demo-vm-wif-kv
+DEST=demo-vm-wif-aws-sm
 KIND=aws-sm
 marker=$(openssl rand -hex 12)
 vault kv put "$MOUNT/verification" marker="$marker" >/dev/null

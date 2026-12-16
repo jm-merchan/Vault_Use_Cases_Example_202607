@@ -8,7 +8,7 @@ def setup():
     context=os.getenv('OPENSHIFT_CONTEXT')
     if context:os.environ['KUBE_CONTEXT']=context
     aws_env();k.install();k.auth(method='jwt',mount='vm-jwt')
-    iam=aws_client('iam');info=outputs();name='mapfre-vm-aws-engine'
+    iam=aws_client('iam');info=outputs();name='demo-vm-aws-engine'
     trust=json.dumps({'Version':'2012-10-17','Statement':[{'Effect':'Allow','Principal':{'AWS':info['vault_role_arn']},'Action':'sts:AssumeRole'}]})
     try:arn=iam.get_role(RoleName=name)['Role']['Arn']
     except iam.exceptions.NoSuchEntityException:arn=iam.create_role(RoleName=name,AssumeRolePolicyDocument=trust)['Role']['Arn']
@@ -32,7 +32,7 @@ def verify():
         d=json.loads(p.stdout)['data'];return {key:base64.b64decode(value).decode() for key,value in d.items()}
     c=wait_for(lambda:credentials('vm-aws-jwt'),timeout=300)
     sts=boto3.client('sts',aws_access_key_id=c['access_key'],aws_secret_access_key=c['secret_key'],aws_session_token=c['security_token'],region_name=os.environ['AWS_REGION'])
-    assert 'assumed-role/mapfre-vm-aws-engine/' in sts.get_caller_identity()['Arn']
+    assert 'assumed-role/demo-vm-aws-engine/' in sts.get_caller_identity()['Arn']
     # Public JWKS endpoint is EKS OIDC issuer, not the private kubernetes.default.svc DNS name.
     issuer=json.loads(kube(['get','--raw','/.well-known/openid-configuration']))['issuer']
     discovery=requests.get(issuer+'/.well-known/openid-configuration',timeout=30);discovery.raise_for_status()
@@ -43,6 +43,6 @@ def verify():
     apply({'apiVersion':'secrets.hashicorp.com/v1beta1','kind':'VaultDynamicSecret','metadata':{'name':'vm-aws-jwt-public','namespace':k.NS},'spec':{'vaultAuthRef':'vm-jwt-public','mount':'aws-vm','path':'sts/demo','renewalPercent':50,'destination':{'create':True,'name':'vm-aws-jwt-public','overwrite':True}}})
     c=wait_for(lambda:credentials('vm-aws-jwt-public'),timeout=300)
     sts=boto3.client('sts',aws_access_key_id=c['access_key'],aws_secret_access_key=c['secret_key'],aws_session_token=c['security_token'],region_name=os.environ['AWS_REGION'])
-    assert 'assumed-role/mapfre-vm-aws-engine/' in sts.get_caller_identity()['Arn']
+    assert 'assumed-role/demo-vm-aws-engine/' in sts.get_caller_identity()['Arn']
     print('Both VSO JWT modes issued working AWS STS credentials. Kubernetes context:',config()['KUBE_CONTEXT'])
     print('OpenShift-specific SCC behavior requires OPENSHIFT_CONTEXT; this execution records the actual cluster.')

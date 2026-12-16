@@ -29,7 +29,7 @@ DEST=aws-sm-irsa-assume-role
 KIND=aws-sm
 vault write -f sys/activation-flags/secrets-sync/activate >/dev/null
 cat > "$VM_ROOT/terraform/irsa-assume-role/runtime.auto.tfvars.json" <<EOF
-{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"mapfre-vm-sync-assume","aws_region":"$AWS_REGION"}
+{"vault_irsa_role_name":"$(jq -r .vault_role_name "$STATE/infrastructure.json")","sync_role_name":"demo-vm-sync-assume","aws_region":"$AWS_REGION"}
 EOF
 # El provider no puede refrescar una asociación antigua si su mount ya no existe.
 # Solo se retiran del estado local esas referencias obsoletas; no se borran recursos cloud.

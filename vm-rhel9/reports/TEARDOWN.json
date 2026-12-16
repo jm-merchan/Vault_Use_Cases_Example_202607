@@ -29,7 +29,7 @@
       "vm-csi"
     ],
     "azure_resource_groups_removed": [
-      "mapfre-vm-cli",
+      "demo-vm-cli",
       "mvm-spn-secrets-sync-rg",
       "mvm-wif-secrets-sync-rg"
     ],

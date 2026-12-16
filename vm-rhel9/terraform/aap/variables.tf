@@ -22,7 +22,7 @@ variable "instance_type" {
 variable "key_name" {
   description = "Existing EC2 key pair used by the operator."
   type        = string
-  default     = "mapfre-vm"
+  default     = "demo-vm"
 }
 
 variable "region" {

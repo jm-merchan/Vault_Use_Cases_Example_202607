@@ -12,7 +12,7 @@ variable "azure_subscription_id" {
 variable "name_prefix" {
   description = "Short prefix used to name the SPN PoC resources."
   type        = string
-  default     = "mapfre-spn"
+  default     = "demo-spn"
 }
 
 variable "secret_name" {

@@ -15,8 +15,8 @@ def synced(v,kind,name):
 def aws_permissions(role_name=None,user_name=None):
     iam=aws_client('iam'); account=aws_env()['Account']
     policy=json.dumps({'Version':'2012-10-17','Statement':[{'Effect':'Allow','Action':['secretsmanager:CreateSecret','secretsmanager:DeleteSecret','secretsmanager:DescribeSecret','secretsmanager:GetSecretValue','secretsmanager:PutSecretValue','secretsmanager:TagResource','secretsmanager:UntagResource','secretsmanager:UpdateSecret'],'Resource':f'arn:aws:secretsmanager:{os.environ["AWS_REGION"]}:{account}:secret:vault-vm/*'}]})
-    if role_name:iam.put_role_policy(RoleName=role_name,PolicyName='mapfre-vm-secrets-sync',PolicyDocument=policy)
-    if user_name:iam.put_user_policy(UserName=user_name,PolicyName='mapfre-vm-secrets-sync',PolicyDocument=policy)
+    if role_name:iam.put_role_policy(RoleName=role_name,PolicyName='demo-vm-secrets-sync',PolicyDocument=policy)
+    if user_name:iam.put_user_policy(UserName=user_name,PolicyName='demo-vm-secrets-sync',PolicyDocument=policy)
 
 def aws_sync(mode):
     v=Vault(); v.post('sys/activation-flags/secrets-sync/activate')
@@ -24,13 +24,13 @@ def aws_sync(mode):
     if mode=='instance-profile':
         terraform('irsa',{'vault_irsa_role_name':info['vault_role_name']});mount='sync-aws-irsa';name='aws-sm-irsa-local'
     elif mode=='assume-role':
-        terraform('irsa-assume-role',{'vault_irsa_role_name':info['vault_role_name'],'sync_role_name':'mapfre-vm-sync-assume','aws_region':region});mount='irsa-assume-role-kv';name='aws-sm-irsa-assume-role'
+        terraform('irsa-assume-role',{'vault_irsa_role_name':info['vault_role_name'],'sync_role_name':'demo-vm-sync-assume','aws_region':region});mount='irsa-assume-role-kv';name='aws-sm-irsa-assume-role'
     elif mode=='wif':
-        terraform('wif',{'vault_pod_role_name':info['vault_role_name'],'public_oidc_issuer_url':info['vault_address'],'tenant_id':'mapfre-vm-wif','aws_region':region});mount='mapfre-vm-wif-kv';name='mapfre-vm-wif-aws-sm'
+        terraform('wif',{'vault_pod_role_name':info['vault_role_name'],'public_oidc_issuer_url':info['vault_address'],'tenant_id':'demo-vm-wif','aws_region':region});mount='demo-vm-wif-kv';name='demo-vm-wif-aws-sm'
     elif mode in ('static','operator-role'):
         # User-authorized replacement for the static-key example: Doormat drives
         # Terraform; the Vault VM assumes a dedicated destination role. No IAM user.
-        terraform('operator-role',{'vault_irsa_role_name':info['vault_role_name'],'sync_role_name':'mapfre-vm-operator-role','destination_name':'aws-sm-operator-role','aws_region':region})
+        terraform('operator-role',{'vault_irsa_role_name':info['vault_role_name'],'sync_role_name':'demo-vm-operator-role','destination_name':'aws-sm-operator-role','aws_region':region})
         mount='operator-role-kv';name='aws-sm-operator-role'
     else:raise ValueError(mode)
     private(STATE/('sync-aws-'+mode+'.json'),{'name':name,'mount':mount})
@@ -80,10 +80,10 @@ def azure_sync(mode):
         name='vm-azure-cli';mount='vm-azure-cli';path=STATE/'azure-cli.json'
         if path.exists():result=json.loads(path.read_text())
         else:
-            kv='mvmcli'+secrets.token_hex(4);rg='mapfre-vm-cli'
+            kv='mvmcli'+secrets.token_hex(4);rg='demo-vm-cli'
             run(['az','group','create','-n',rg,'-l','westeurope'])
             vault=json.loads(run(['az','keyvault','create','-n',kv,'-g',rg,'-l','westeurope','--enable-rbac-authorization','true','-o','json']))
-            app=json.loads(run(['az','ad','app','create','--display-name','mapfre-vm-cli','-o','json']))
+            app=json.loads(run(['az','ad','app','create','--display-name','demo-vm-cli','-o','json']))
             sp=json.loads(run(['az','ad','sp','create','--id',app['appId'],'-o','json']))
             cred=json.loads(run(['az','ad','app','credential','reset','--id',app['appId'],'--append','--display-name','vm-poc','--years','1','-o','json']))
             run(['az','role','assignment','create','--assignee-object-id',sp['id'],'--assignee-principal-type','ServicePrincipal','--role','Key Vault Secrets Officer','--scope',vault['id']])

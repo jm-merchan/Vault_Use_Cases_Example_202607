@@ -13,11 +13,11 @@ variable "destination_name" {
 variable "sync_role_name" {
   description = "Name of the IAM role assumed by Vault Secrets Sync."
   type        = string
-  default     = "mapfre-vm-operator-role"
+  default     = "demo-vm-operator-role"
 }
 
 variable "vault_irsa_role_name" {
   description = "IAM role attached to the Vault EC2 instance profile."
   type        = string
-  default     = "mapfre-vm-vault"
+  default     = "demo-vm-vault"
 }
