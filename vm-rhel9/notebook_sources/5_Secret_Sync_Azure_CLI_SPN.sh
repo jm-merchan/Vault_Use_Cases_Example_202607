@@ -42,11 +42,11 @@ MOUNT=vm-azure-cli
 DEST=vm-azure-cli
 KIND=azure-kv
 if [[ ! -f "$STATE/azure-cli.json" ]]; then
-  RESOURCE_GROUP=mapfre-vm-cli
+  RESOURCE_GROUP=demo-vm-cli
   KEY_VAULT="mvmcli$(openssl rand -hex 4)"
   az group create -n "$RESOURCE_GROUP" -l westeurope -o none
   az keyvault create -n "$KEY_VAULT" -g "$RESOURCE_GROUP" -l westeurope --enable-rbac-authorization true -o json > "$STATE/azure-cli-vault.json"
-  az ad app create --display-name mapfre-vm-cli -o json > "$STATE/azure-cli-app.json"
+  az ad app create --display-name demo-vm-cli -o json > "$STATE/azure-cli-app.json"
   APP_ID=$(jq -r .appId "$STATE/azure-cli-app.json")
   az ad sp create --id "$APP_ID" -o json > "$STATE/azure-cli-sp.json"
   az ad app credential reset --id "$APP_ID" --append --display-name vm-poc --years 1 -o json > "$STATE/azure-cli-credential.json"

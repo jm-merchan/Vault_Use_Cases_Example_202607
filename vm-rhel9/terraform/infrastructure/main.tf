@@ -21,7 +21,7 @@ variable "region" {
 variable "name" {
   type        = string
   description = "Unique prefix for this isolated VM deployment."
-  default     = "mapfre-vm"
+  default     = "demo-vm"
 }
 variable "vpc_id" {
   type        = string

@@ -1,11 +1,11 @@
 resource "aws_security_group" "alb" {
-  name        = "mapfre-vm-aap-alb"
+  name        = "demo-vm-aap-alb"
   description = "AAP public TLS endpoint and OIDC discovery"
   vpc_id      = var.vpc_id
 }
 
 resource "aws_security_group" "vm" {
-  name        = "mapfre-vm-aap-node"
+  name        = "demo-vm-aap-node"
   description = "Dedicated AAP VM; SSH from operator and HTTPS from ALB"
   vpc_id      = var.vpc_id
 }
@@ -71,7 +71,7 @@ resource "aws_instance" "aap" {
     throughput  = 125
   }
 
-  tags = { Name = "mapfre-vm-aap" }
+  tags = { Name = "demo-vm-aap" }
 
   lifecycle {
     prevent_destroy = true
@@ -98,14 +98,14 @@ resource "aws_acm_certificate_validation" "aap" {
 }
 
 resource "aws_lb" "aap" {
-  name               = "mapfre-vm-aap"
+  name               = "demo-vm-aap"
   load_balancer_type = "application"
   subnets            = var.subnet_ids
   security_groups    = [aws_security_group.alb.id]
 }
 
 resource "aws_lb_target_group" "aap" {
-  name                 = "mapfre-vm-aap"
+  name                 = "demo-vm-aap"
   port                 = 443
   protocol             = "HTTPS"
   vpc_id               = var.vpc_id

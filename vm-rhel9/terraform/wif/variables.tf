@@ -39,14 +39,14 @@ variable "secret_name" {
 variable "vault_pod_role_name" {
   description = "EC2 instance profile role used by Vault; optional session tags are allowed for role chaining."
   type        = string
-  default     = "mapfre-vm-vault"
+  default     = "demo-vm-vault"
   nullable    = false
 }
 
 variable "tenant_id" {
   description = "Tenant identifier used to isolate the WIF, Vault, IAM, and Secrets Manager resources."
   type        = string
-  default     = "mapfre-vm-wif"
+  default     = "demo-vm-wif"
   nullable    = false
 
   validation {

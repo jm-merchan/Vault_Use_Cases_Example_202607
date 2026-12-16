@@ -12,7 +12,7 @@ provider "aws" {
   region = var.region
   default_tags {
     tags = {
-      Project   = "mapfre-vm-aap"
+      Project   = "demo-vm-aap"
       ManagedBy = "Terraform"
       Purpose   = "VaultAAPIntegrationPoC"
     }

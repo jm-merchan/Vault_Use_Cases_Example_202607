@@ -57,7 +57,7 @@ resource "aws_iam_role_policy" "secrets_manager" {
 }
 
 resource "aws_iam_role_policy" "vault_irsa_assume_role" {
-  name = "mapfre-vm-operator-role-assume"
+  name = "demo-vm-operator-role-assume"
   role = data.aws_iam_role.vault_irsa.id
 
   policy = jsonencode({

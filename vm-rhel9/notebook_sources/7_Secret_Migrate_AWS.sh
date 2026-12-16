@@ -91,7 +91,7 @@ source ../scripts/notebook-env.sh
 export VAULT_ADDR="${VAULT_APPLICATION_ADDR:?Deploy the application FQDN first}"
 PREFIX="$(aws sts get-caller-identity --query Account --output text)/$AWS_REGION"
 
-ROLE=mapfre-vm-import-sync
+ROLE=demo-vm-import-sync
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 jq -n --arg role "$(jq -r .vault_role_arn "$STATE/infrastructure.json")" '{Version:"2012-10-17",Statement:[{Effect:"Allow",Principal:{AWS:$role},Action:"sts:AssumeRole"}]}' > "$STATE/import-trust.json"
 if ! aws iam get-role --role-name "$ROLE" > "$STATE/import-role.json" 2>/dev/null; then

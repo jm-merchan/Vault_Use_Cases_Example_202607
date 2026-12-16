@@ -46,7 +46,7 @@ variable "vault_pod_role_name" {
 variable "tenant_id" {
   description = "Tenant identifier used to isolate the WIF, Vault, IAM, and Secrets Manager resources."
   type        = string
-  default     = "mapfre-wif"
+  default     = "demo-wif"
   nullable    = false
 
   validation {
